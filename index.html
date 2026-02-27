@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GIT / GITHUB — Lucrul în Echipă</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&display=swap" rel="stylesheet" />
+
+  <style type="text/tailwindcss">
+    @theme {
+      --color-acid: #c8ff00;
+      --color-dim: #0a0c0e;
+      --color-panel: #111418;
+      --color-border: #1f2630;
+      --color-muted: #4a5568;
+      --color-text: #c9d1d9;
+      --font-mono: 'Share Tech Mono', monospace;
+      --font-display: 'Syne', sans-serif;
+    }
+
+    body {
+      font-family: var(--font-display);
+      background-color: var(--color-dim);
+      color: var(--color-text);
+    }
+
+    .mono { font-family: var(--font-mono); }
+
+    /* scanline effect */
+    .scanlines::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.03) 2px,
+        rgba(0,0,0,0.03) 4px
+      );
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    .glow-text {
+      text-shadow: 0 0 20px rgba(200,255,0,0.5), 0 0 60px rgba(200,255,0,0.2);
+    }
+
+    .card-hover {
+      transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 0 30px rgba(200,255,0,0.12);
+      border-color: rgba(200,255,0,0.4);
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+    .cursor { animation: blink 1s step-end infinite; }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(30px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .slide-in { animation: slideIn 0.7s ease forwards; }
+    .delay-1  { animation-delay: 0.1s; opacity: 0; }
+    .delay-2  { animation-delay: 0.25s; opacity: 0; }
+    .delay-3  { animation-delay: 0.4s; opacity: 0; }
+    .delay-4  { animation-delay: 0.55s; opacity: 0; }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 10px rgba(200,255,0,0.2); }
+      50%       { box-shadow: 0 0 30px rgba(200,255,0,0.5); }
+    }
+    .pulse-glow { animation: pulseGlow 3s ease-in-out infinite; }
+
+    .branch-line {
+      position: relative;
+      padding-left: 2rem;
+    }
+    .branch-line::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: linear-gradient(to bottom, #c8ff00, transparent);
+    }
+    .branch-line::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      width: 16px;
+      height: 2px;
+      background: #c8ff00;
+    }
+
+    .commit-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #c8ff00;
+      box-shadow: 0 0 8px rgba(200,255,0,0.8);
+      flex-shrink: 0;
+    }
+
+    .hex-badge {
+      clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+    }
+
+    .progress-bar {
+      position: relative;
+      overflow: hidden;
+    }
+    .progress-bar::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+      animation: shimmer 2s linear infinite;
+    }
+    @keyframes shimmer {
+      from { transform: translateX(-100%); }
+      to   { transform: translateX(100%); }
+    }
+  </style>
+</head>
+<body class="scanlines min-h-screen">
+
+  <!-- ── HEADER ──────────────────────────────────────────── -->
+  <header class="relative overflow-hidden border-b border-[#1f2630]">
+    <!-- grid bg -->
+    <div class="absolute inset-0"
+         style="background-image: linear-gradient(rgba(200,255,0,0.04) 1px, transparent 1px),
+                                  linear-gradient(90deg, rgba(200,255,0,0.04) 1px, transparent 1px);
+                background-size: 40px 40px;">
+    </div>
+    <!-- radial glow -->
+    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] rounded-full opacity-20"
+         style="background: radial-gradient(ellipse, #c8ff00, transparent 70%);"></div>
+
+    <div class="relative max-w-6xl mx-auto px-6 py-20 text-center">
+      <p class="mono text-[#c8ff00] text-sm tracking-[0.3em] mb-4 slide-in delay-1">
+        $ git init echipa-mea-de-succes
+      </p>
+      <h1 class="text-5xl md:text-7xl font-black leading-none mb-4 slide-in delay-2"
+          style="font-family: 'Syne', sans-serif;">
+        <span class="text-white">GIT</span>
+        <span class="text-[#c8ff00] glow-text"> / </span>
+        <span class="text-white">GITHUB</span>
+      </h1>
+      <h2 class="text-xl md:text-2xl font-light text-[#7d8b9a] mb-2 slide-in delay-3">
+        Importanța Utilizării Aplicațiilor de Lucru în Echipă
+      </h2>
+      <p class="mono text-[#c8ff00] slide-in delay-4">
+        Lucrul la un proiect comun<span class="cursor">_</span>
+      </p>
+
+      <!-- stat pills -->
+      <div class="flex flex-wrap justify-center gap-4 mt-10 slide-in delay-4">
+        <div class="mono text-xs px-4 py-2 rounded-full border border-[#1f2630] bg-[#111418] text-[#c8ff00]">
+          ⬡ 100M+ dezvoltatori
+        </div>
+        <div class="mono text-xs px-4 py-2 rounded-full border border-[#1f2630] bg-[#111418] text-[#c8ff00]">
+          ⬡ 420M+ repository-uri
+        </div>
+        <div class="mono text-xs px-4 py-2 rounded-full border border-[#1f2630] bg-[#111418] text-[#c8ff00]">
+          ⬡ Adoptat de 90% din Fortune 100
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-6 py-16 space-y-24">
+
+    <!-- ── SECȚIUNEA 1: CE ESTE GIT? ───────────────────────── -->
+    <section>
+      <div class="flex items-center gap-4 mb-10">
+        <div class="w-8 h-px bg-[#c8ff00]"></div>
+        <p class="mono text-[#c8ff00] text-sm tracking-widest">01 — FUNDAMENTE</p>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-6">
+        <!-- Git card -->
+        <div class="bg-[#111418] border border-[#1f2630] rounded-2xl p-8 card-hover">
+          <div class="w-12 h-12 rounded-xl bg-[#1a1f28] border border-[#1f2630] flex items-center justify-center mb-6 pulse-glow">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#c8ff00" stroke-width="1.5">
+              <circle cx="12" cy="18" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="6" cy="12" r="2"/>
+              <path d="M12 8v8M8 12h8" stroke="#c8ff00" stroke-width="1.5"/>
+              <path d="M12 16v-8M10 12H6" stroke="#c8ff00" stroke-width="1.5"/>
+            </svg>
+          </div>
+          <h3 class="text-2xl font-bold text-white mb-3">Ce este GIT?</h3>
+          <p class="text-[#7d8b9a] leading-relaxed mb-4">
+            Git este un <span class="text-[#c8ff00]">sistem distribuit de control al versiunilor</span>, creat de
+            Linus Torvalds în 2005. Urmărește fiecare modificare a codului sursă, permițând colaborarea
+            simultană a mai multor developeri fără conflicte nerezolvate.
+          </p>
+          <div class="mono text-xs text-[#4a5568] bg-[#0d1117] rounded-lg p-3 border border-[#1f2630]">
+            <span class="text-[#c8ff00]">$</span> git log --oneline<br/>
+            <span class="text-[#4a5568]">a3f8c12 feat: adaugă autentificare</span><br/>
+            <span class="text-[#4a5568]">b7e1d09 fix: rezolvă bug-ul din login</span><br/>
+            <span class="text-[#4a5568]">c2a9f45 docs: actualizează README</span>
+          </div>
+        </div>
+
+        <!-- GitHub card -->
+        <div class="bg-[#111418] border border-[#1f2630] rounded-2xl p-8 card-hover">
+          <div class="w-12 h-12 rounded-xl bg-[#1a1f28] border border-[#1f2630] flex items-center justify-center mb-6 pulse-glow">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="#c8ff00">
+              <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+            </svg>
+          </div>
+          <h3 class="text-2xl font-bold text-white mb-3">Ce este GitHub?</h3>
+          <p class="text-[#7d8b9a] leading-relaxed mb-4">
+            GitHub este o <span class="text-[#c8ff00]">platformă cloud de găzduire a repository-urilor Git</span>,
+            cu funcționalități avansate de colaborare: pull requests, code review, issues, Actions CI/CD
+            și o rețea socială pentru developeri.
+          </p>
+          <div class="flex gap-2 flex-wrap">
+            <span class="mono text-xs px-3 py-1 rounded-full bg-[#0d1117] border border-[#1f2630] text-[#7d8b9a]">Pull Requests</span>
+            <span class="mono text-xs px-3 py-1 rounded-full bg-[#0d1117] border border-[#1f2630] text-[#7d8b9a]">Issues</span>
+            <span class="mono text-xs px-3 py-1 rounded-full bg-[#0d1117] border border-[#1f2630] text-[#7d8b9a]">Actions</span>
+            <span class="mono text-xs px-3 py-1 rounded-full bg-[#0d1117] border border-[#1f2630] text-[#7d8b9a]">Wiki</span>
+            <span class="mono text-xs px-3 py-1 rounded-full bg-[#0d1117] border border-[#1f2630] text-[#7d8b9a]">Projects</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── SECȚIUNEA 2: FLUXUL DE LUCRU ─────────────────────── -->
+    <section>
+      <div class="flex items-center gap-4 mb-10">
+        <div class="w-8 h-px bg-[#c8ff00]"></div>
+        <p class="mono text-[#c8ff00] text-sm tracking-widest">02 — FLUXUL DE LUCRU ÎN ECHIPĂ</p>
+      </div>
+
+      <div class="relative">
+        <!-- Vertical timeline line -->
+        <div class="absolute left-6 top-0 bottom-0 w-px bg-gradient-to-b from-[#c8ff00] via-[#c8ff00] to-transparent hidden md:block"></div>
+
+        <div class="space-y-6 md:pl-20">
+
+          <!-- Step 1 -->
+          <div class="relative bg-[#111418] border border-[#1f2630] rounded-2xl p-6 card-hover">
+            <div class="absolute -left-[3.35rem] top-6 hidden md:flex items-center justify-center w-8 h-8 rounded-full bg-[#c8ff00] text-[#0a0c0e] font-black text-sm">1</div>
+            <div class="flex items-start gap-4">
+              <div class="text-3xl">🍴</div>
+              <div>
+                <h4 class="text-white font-bold text-lg mb-1">Fork & Clone</h4>
+                <p class="text-[#7d8b9a] text-sm leading-relaxed">
+                  Fiecare membru al echipei creează o copie locală a repository-ului. Modificările personale
+                  nu afectează codul principal până la aprobare.
+                </p>
+                <div class="mono text-xs text-[#c8ff00] mt-2">git clone https://github.com/org/proiect.git</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="relative bg-[#111418] border border-[#1f2630] rounded-2xl p-6 card-hover">
+            <div class="absolute -left-[3.35rem] top-6 hidden md:flex items-center justify-center w-8 h-8 rounded-full bg-[#c8ff00] text-[#0a0c0e] font-black text-sm">2</div>
+            <div class="flex items-start gap-4">
+              <div class="text-3xl">🌿</div>
+              <div>
+                <h4 class="text-white font-bold text-lg mb-1">Branch — Izolarea Funcționalităților</h4>
+                <p class="text-[#7d8b9a] text-sm leading-relaxed">
+                  Fiecare feature sau bugfix se dezvoltă pe un branch separat. Astfel, ramura principală
+                  (<span class="text-[#c8ff00] mono">main</span>) rămâne stabilă și funcțională în permanență.
+                </p>
+                <!-- mini branch diagram -->
+                <div class="mt-3 mono text-xs bg-[#0d1117] rounded-lg p-4 border border-[#1f2630]">
+                  <div class="flex items-center gap-2 mb-2">
+                    <div class="commit-dot"></div>
+                    <div class="flex-1 h-px bg-[#c8ff00]"></div>
+                    <div class="commit-dot"></div>
+                    <div class="flex-1 h-px bg-[#c8ff00]"></div>
+                    <div class="commit-dot"></div>
+                    <span class="text-[#4a5568] ml-2">main</span>
+                  </div>
+                  <div class="flex items-center gap-2 pl-10">
+                    <div class="w-4 h-4 border-l-2 border-b-2 border-[#4a5568] rounded-bl-sm -mt-4"></div>
+                    <div class="commit-dot" style="background:#7d8b9a; box-shadow: 0 0 8px rgba(125,139,154,0.6);"></div>
+                    <div class="flex-1 h-px bg-[#4a5568]"></div>
+                    <div class="commit-dot" style="background:#7d8b9a; box-shadow: 0 0 8px rgba(125,139,154,0.6);"></div>
+                    <span class="text-[#4a5568] ml-2">feature/login</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="relative bg-[#111418] border border-[#1f2630] rounded-2xl p-6 card-hover">
+            <div class="absolute -left-[3.35rem] top-6 hidden md:flex items-center justify-center w-8 h-8 rounded-full bg-[#c8ff00] text-[#0a0c0e] font-black text-sm">3</div>
+            <div class="flex items-start gap-4">
+              <div class="text-3xl">💬</div>
+              <div>
+                <h4 class="text-white font-bold text-lg mb-1">Pull Request & Code Review</h4>
+                <p class="text-[#7d8b9a] text-sm leading-relaxed">
+                  Modificările propuse sunt revizuite de colegi înainte de integrare. Procesul de
+                  <span class="text-[#c8ff00]">code review</span> îmbunătățește calitatea codului și transferă
+                  cunoștințe în echipă.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 4 -->
+          <div class="relative bg-[#111418] border border-[#1f2630] rounded-2xl p-6 card-hover">
+            <div class="absolute -left-[3.35rem] top-6 hidden md:flex items-center justify-center w-8 h-8 rounded-full bg-[#c8ff00] text-[#0a0c0e] font-black text-sm">4</div>
+            <div class="flex items-start gap-4">
+              <div class="text-3xl">🔀</div>
+              <div>
+                <h4 class="text-white font-bold text-lg mb-1">Merge & Deploy</h4>
+                <p class="text-[#7d8b9a] text-sm leading-relaxed">
+                  După aprobare, codul este integrat în ramura principală. GitHub Actions poate declanșa
+                  automat testele și deployment-ul în producție.
+                </p>
+                <div class="mono text-xs text-[#c8ff00] mt-2">git merge feature/login --no-ff</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ── SECȚIUNEA 3: BENEFICII ────────────────────────────── -->
+    <section>
+      <div class="flex items-center gap-4 mb-10">
+        <div class="w-8 h-px bg-[#c8ff00]"></div>
+        <p class="mono text-[#c8ff00] text-sm tracking-widest">03 — DE CE CONTEAZĂ</p>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-5">
+
+        <div class="bg-[#111418] border border-[#1f2630] rounded-2xl p-6 card-hover group">
+          <div class="text-4xl mb-4">🔒</div>
+          <h4 class="text-white font-bold text-lg mb-2">Siguranța Codului</h4>
+          <p class="text-[#7d8b9a] text-sm leading-relaxed">
+            Nicio modificare nu se pierde. Istoricul complet al proiectului permite
+            revenirea la orice versiune anterioară în câteva secunde.
+          </p>
+          <div class="mt-4 h-1 w-12 bg-[#c8ff00] rounded-full group-hover:w-full transition-all duration-500"></div>
+        </div>
+
+        <div class="bg-[#111418] border border-[#1f2630] rounded-2xl p-6 card-hover group">
+          <div class="text-4xl mb-4">⚡</div>
+          <h4 class="text-white font-bold text-lg mb-2">Productivitate Sporită</h4>
+          <p class="text-[#7d8b9a] text-sm leading-relaxed">
+            Zeci de developeri pot lucra simultan pe același proiect, fiecare pe
+            branch-ul propriu, fără să se blocheze reciproc.
+          </p>
+          <div class="mt-4 h-1 w-12 bg-[#c8ff00] rounded-full group-hover:w-full transition-all duration-500"></div>
+        </div>
+
+        <div class="bg-[#111418] border border-[#1f2630] rounded-2xl p-6 card-hover group">
+          <div class="text-4xl mb-4">👁️</div>
+          <h4 class="text-white font-bold text-lg mb-2">Transparență Totală</h4>
+          <p class="text-[#7d8b9a] text-sm leading-relaxed">
+            Fiecare commit înregistrează cine, ce și de ce a modificat. Responsabilitatea
+            este distribuită și vizibilă pentru toți membrii echipei.
+          </p>
+          <div class="mt-4 h-1 w-12 bg-[#c8ff00] rounded-full group-hover:w-full transition-all duration-500"></div>
+        </div>
+
+        <div class="bg-[#111418] border border-[#1f2630] rounded-2xl p-6 card-hover group">
+          <div class="text-4xl mb-4">🔁</div>
+          <h4 class="text-white font-bold text-lg mb-2">CI/CD Automatizat</h4>
+          <p class="text-[#7d8b9a] text-sm leading-relaxed">
+            GitHub Actions automatizează testarea și livrarea. Fiecare push poate
+            declanșa un pipeline complet de verificare a calității.
+          </p>
+          <div class="mt-4 h-1 w-12 bg-[#c8ff00] rounded-full group-hover:w-full transition-all duration-500"></div>
+        </div>
+
+        <div class="bg-[#111418] border border-[#1f2630] rounded-2xl p-6 card-hover group">
+          <div class="text-4xl mb-4">🌍</div>
+          <h4 class="text-white font-bold text-lg mb-2">Colaborare Remote</h4>
+          <p class="text-[#7d8b9a] text-sm leading-relaxed">
+            Echipele distribuite global lucrează eficient. Fusul orar nu mai este
+            o barieră — codul se sincronizează asincron.
+          </p>
+          <div class="mt-4 h-1 w-12 bg-[#c8ff00] rounded-full group-hover:w-full transition-all duration-500"></div>
+        </div>
+
+        <div class="bg-[#111418] border border-[#1f2630] rounded-2xl p-6 card-hover group">
+          <div class="text-4xl mb-4">📚</div>
+          <h4 class="text-white font-bold text-lg mb-2">Documentare Implicită</h4>
+          <p class="text-[#7d8b9a] text-sm leading-relaxed">
+            Mesajele de commit, issue-urile și pull request-urile formează o
+            documentație vie a evoluției proiectului.
+          </p>
+          <div class="mt-4 h-1 w-12 bg-[#c8ff00] rounded-full group-hover:w-full transition-all duration-500"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ── SECȚIUNEA 4: COMENZI ESENȚIALE ───────────────────── -->
+    <section>
+      <div class="flex items-center gap-4 mb-10">
+        <div class="w-8 h-px bg-[#c8ff00]"></div>
+        <p class="mono text-[#c8ff00] text-sm tracking-widest">04 — COMENZI ESENȚIALE</p>
+      </div>
+
+      <div class="bg-[#0d1117] border border-[#1f2630] rounded-2xl overflow-hidden">
+        <!-- Terminal header -->
+        <div class="flex items-center gap-2 px-5 py-3 border-b border-[#1f2630] bg-[#111418]">
+          <div class="w-3 h-3 rounded-full bg-[#ff5f57]"></div>
+          <div class="w-3 h-3 rounded-full bg-[#febc2e]"></div>
+          <div class="w-3 h-3 rounded-full bg-[#28c840]"></div>
+          <span class="mono text-[#4a5568] text-xs ml-3">terminal — bash</span>
+        </div>
+        <!-- Commands -->
+        <div class="p-6 mono text-sm space-y-3">
+          <div class="grid md:grid-cols-2 gap-3">
+
+            <div class="bg-[#111418] rounded-lg p-4 border border-[#1f2630]">
+              <div class="text-[#c8ff00] mb-1">$ git init</div>
+              <div class="text-[#4a5568] text-xs">Inițializează un repository nou</div>
+            </div>
+
+            <div class="bg-[#111418] rounded-lg p-4 border border-[#1f2630]">
+              <div class="text-[#c8ff00] mb-1">$ git clone &lt;url&gt;</div>
+              <div class="text-[#4a5568] text-xs">Clonează un repository existent</div>
+            </div>
+
+            <div class="bg-[#111418] rounded-lg p-4 border border-[#1f2630]">
+              <div class="text-[#c8ff00] mb-1">$ git branch feature/x</div>
+              <div class="text-[#4a5568] text-xs">Creează un branch nou</div>
+            </div>
+
+            <div class="bg-[#111418] rounded-lg p-4 border border-[#1f2630]">
+              <div class="text-[#c8ff00] mb-1">$ git checkout -b feature/x</div>
+              <div class="text-[#4a5568] text-xs">Creează și trece pe branch nou</div>
+            </div>
+
+            <div class="bg-[#111418] rounded-lg p-4 border border-[#1f2630]">
+              <div class="text-[#c8ff00] mb-1">$ git add .</div>
+              <div class="text-[#4a5568] text-xs">Adaugă toate modificările în staging</div>
+            </div>
+
+            <div class="bg-[#111418] rounded-lg p-4 border border-[#1f2630]">
+              <div class="text-[#c8ff00] mb-1">$ git commit -m "mesaj"</div>
+              <div class="text-[#4a5568] text-xs">Salvează un snapshot al modificărilor</div>
+            </div>
+
+            <div class="bg-[#111418] rounded-lg p-4 border border-[#1f2630]">
+              <div class="text-[#c8ff00] mb-1">$ git push origin feature/x</div>
+              <div class="text-[#4a5568] text-xs">Trimite modificările pe server</div>
+            </div>
+
+            <div class="bg-[#111418] rounded-lg p-4 border border-[#1f2630]">
+              <div class="text-[#c8ff00] mb-1">$ git pull origin main</div>
+              <div class="text-[#4a5568] text-xs">Actualizează codul local cu serverul</div>
+            </div>
+
+            <div class="bg-[#111418] rounded-lg p-4 border border-[#1f2630]">
+              <div class="text-[#c8ff00] mb-1">$ git merge feature/x</div>
+              <div class="text-[#4a5568] text-xs">Integrează branch-ul în ramura curentă</div>
+            </div>
+
+            <div class="bg-[#111418] rounded-lg p-4 border border-[#1f2630]">
+              <div class="text-[#c8ff00] mb-1">$ git log --graph --oneline</div>
+              <div class="text-[#4a5568] text-xs">Vizualizează istoricul grafic</div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── SECȚIUNEA 5: STATISTICI ───────────────────────────── -->
+    <section>
+      <div class="flex items-center gap-4 mb-10">
+        <div class="w-8 h-px bg-[#c8ff00]"></div>
+        <p class="mono text-[#c8ff00] text-sm tracking-widest">05 — ADOPȚIE GLOBALĂ</p>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-6">
+
+        <div class="bg-[#111418] border border-[#1f2630] rounded-2xl p-8">
+          <h4 class="text-white font-bold mb-6">Utilizare Git în industrie</h4>
+          <div class="space-y-4">
+
+            <div>
+              <div class="flex justify-between mono text-xs mb-1">
+                <span class="text-[#7d8b9a]">Companii Fortune 500</span>
+                <span class="text-[#c8ff00]">94%</span>
+              </div>
+              <div class="h-2 bg-[#0d1117] rounded-full overflow-hidden">
+                <div class="h-full bg-[#c8ff00] rounded-full progress-bar" style="width: 94%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between mono text-xs mb-1">
+                <span class="text-[#7d8b9a]">Developeri profesioniști</span>
+                <span class="text-[#c8ff00]">87%</span>
+              </div>
+              <div class="h-2 bg-[#0d1117] rounded-full overflow-hidden">
+                <div class="h-full bg-[#c8ff00] rounded-full progress-bar" style="width: 87%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between mono text-xs mb-1">
+                <span class="text-[#7d8b9a]">Proiecte open-source</span>
+                <span class="text-[#c8ff00]">99%</span>
+              </div>
+              <div class="h-2 bg-[#0d1117] rounded-full overflow-hidden">
+                <div class="h-full bg-[#c8ff00] rounded-full progress-bar" style="width: 99%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between mono text-xs mb-1">
+                <span class="text-[#7d8b9a]">Startup-uri tech</span>
+                <span class="text-[#c8ff00]">98%</span>
+              </div>
+              <div class="h-2 bg-[#0d1117] rounded-full overflow-hidden">
+                <div class="h-full bg-[#c8ff00] rounded-full progress-bar" style="width: 98%"></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="bg-[#111418] border border-[#1f2630] rounded-2xl p-8">
+          <h4 class="text-white font-bold mb-6">Impactul Code Review</h4>
+          <div class="space-y-5">
+
+            <div class="flex items-start gap-4">
+              <div class="w-12 h-12 rounded-xl bg-[#0d1117] border border-[#1f2630] flex items-center justify-center flex-shrink-0">
+                <span class="text-[#c8ff00] font-black text-lg">-75%</span>
+              </div>
+              <div>
+                <p class="text-white font-semibold text-sm">Reducerea bug-urilor</p>
+                <p class="text-[#7d8b9a] text-xs mt-1">Bug-urile detectate în code review costă de 100× mai puțin decât cele găsite în producție</p>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-4">
+              <div class="w-12 h-12 rounded-xl bg-[#0d1117] border border-[#1f2630] flex items-center justify-center flex-shrink-0">
+                <span class="text-[#c8ff00] font-black text-sm">+40%</span>
+              </div>
+              <div>
+                <p class="text-white font-semibold text-sm">Viteză de onboarding</p>
+                <p class="text-[#7d8b9a] text-xs mt-1">Noii membri ai echipei devin productivi mai repede citind pull request-urile existente</p>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-4">
+              <div class="w-12 h-12 rounded-xl bg-[#0d1117] border border-[#1f2630] flex items-center justify-center flex-shrink-0">
+                <span class="text-[#c8ff00] font-black text-sm">3.5×</span>
+              </div>
+              <div>
+                <p class="text-white font-semibold text-sm">Mai puține regresii</p>
+                <p class="text-[#7d8b9a] text-xs mt-1">Echipele care folosesc branch strategies reduc regresiile cu un factor de 3.5</p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── SECȚIUNEA 6: BUNE PRACTICI ───────────────────────── -->
+    <section>
+      <div class="flex items-center gap-4 mb-10">
+        <div class="w-8 h-px bg-[#c8ff00]"></div>
+        <p class="mono text-[#c8ff00] text-sm tracking-widest">06 — BUNE PRACTICI</p>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-5">
+
+        <div class="border border-[#1f2630] rounded-2xl p-6 bg-[#111418] card-hover">
+          <div class="flex items-center gap-3 mb-4">
+            <span class="text-2xl">✍️</span>
+            <h4 class="text-white font-bold">Mesaje de commit clare</h4>
+          </div>
+          <div class="mono text-xs space-y-2">
+            <div class="flex items-center gap-2">
+              <span class="text-red-400">✗</span>
+              <span class="text-[#4a5568] bg-[#0d1117] px-2 py-1 rounded">git commit -m "fix"</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-[#c8ff00]">✓</span>
+              <span class="text-[#c8ff00] bg-[#0d1117] px-2 py-1 rounded">git commit -m "fix: rezolvă eroarea 404 la logout"</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="border border-[#1f2630] rounded-2xl p-6 bg-[#111418] card-hover">
+          <div class="flex items-center gap-3 mb-4">
+            <span class="text-2xl">🌿</span>
+            <h4 class="text-white font-bold">Denumire branch-uri</h4>
+          </div>
+          <div class="mono text-xs space-y-1 text-[#7d8b9a]">
+            <div><span class="text-[#c8ff00]">feature/</span>autentificare-oauth</div>
+            <div><span class="text-[#c8ff00]">fix/</span>eroare-import-csv</div>
+            <div><span class="text-[#c8ff00]">hotfix/</span>vulnerabilitate-xss</div>
+            <div><span class="text-[#c8ff00]">docs/</span>actualizare-readme</div>
+          </div>
+        </div>
+
+        <div class="border border-[#1f2630] rounded-2xl p-6 bg-[#111418] card-hover">
+          <div class="flex items-center gap-3 mb-4">
+            <span class="text-2xl">🔄</span>
+            <h4 class="text-white font-bold">Commit-uri atomice</h4>
+          </div>
+          <p class="text-[#7d8b9a] text-sm">
+            Fiecare commit trebuie să conțină <span class="text-[#c8ff00]">o singură modificare logică</span>.
+            Evitați commit-uri uriașe ce combină zeci de schimbări necorelate.
+          </p>
+        </div>
+
+        <div class="border border-[#1f2630] rounded-2xl p-6 bg-[#111418] card-hover">
+          <div class="flex items-center gap-3 mb-4">
+            <span class="text-2xl">🛡️</span>
+            <h4 class="text-white font-bold">Protejați branch-ul main</h4>
+          </div>
+          <p class="text-[#7d8b9a] text-sm">
+            Configurați <span class="text-[#c8ff00]">branch protection rules</span> pe GitHub:
+            minim 1 aprobare, teste CI trecute, fără push direct pe main.
+          </p>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── FOOTER ─────────────────────────────────────────────── -->
+  <footer class="border-t border-[#1f2630] mt-24">
+    <div class="max-w-6xl mx-auto px-6 py-12 flex flex-col md:flex-row items-center justify-between gap-4">
+      <div>
+        <p class="text-white font-black text-xl" style="font-family: 'Syne', sans-serif;">
+          GIT <span class="text-[#c8ff00]">/</span> GITHUB
+        </p>
+        <p class="mono text-[#4a5568] text-xs mt-1">Fundamentul colaborării moderne în software</p>
+      </div>
+      <div class="mono text-xs text-[#4a5568] text-center">
+        <p>Lucrul eficient în echipă începe cu</p>
+        <p><span class="text-[#c8ff00]">git commit -m "primul pas"</span></p>
+      </div>
+      <div class="mono text-xs text-[#4a5568]">
+        © 2025 — Informatică aplicată
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>
